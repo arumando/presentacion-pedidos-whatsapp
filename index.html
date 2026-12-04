@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propuesta para Casa Rincón · Pedidos por WhatsApp</title>
+<style>
+@font-face { font-family: "Bricolage"; src: url("fonts/bricolage.ttf") format("truetype"); font-weight: 200 800; }
+@font-face { font-family: "Plex"; src: url("fonts/plexsans.ttf") format("truetype"); font-weight: 100 700; }
+@font-face { font-family: "PlexMono"; src: url("fonts/plexmono.ttf") format("truetype"); font-weight: 400; }
+@font-face { font-family: "PlexMono"; src: url("fonts/plexmono-sb.ttf") format("truetype"); font-weight: 600; }
+
+:root {
+  --papel: #F5EFE4;      /* fondo: papel de comanda */
+  --papel-2: #EBE2D2;    /* superficies */
+  --tinta: #1E1915;      /* texto principal */
+  --tinta-2: #5C5249;    /* texto secundario */
+  --linea: #CBBFAD;      /* reglas y bordes */
+  --jitomate: #C2412D;   /* acento único */
+  --jitomate-suave: #F3D9D2;
+  --chat: #DDEFD9;       /* burbuja del cliente (solo en el chat) */
+  --w: 1600px; --h: 900px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: #14110F; overflow: hidden; }
+body { font-family: "Plex", system-ui, sans-serif; color: var(--tinta); }
+
+.deck { position: absolute; width: var(--w); height: var(--h); left: 50%; top: 50%; transform-origin: center; }
+.slide {
+  position: absolute; inset: 0; background: var(--papel);
+  padding: 96px 112px 80px; display: none; flex-direction: column;
+}
+.slide.on { display: flex; animation: entra 220ms ease-out; }
+@keyframes entra { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .slide.on { animation: none; } }
+
+.kicker { font-family: "PlexMono"; font-size: 20px; letter-spacing: .08em; text-transform: uppercase; color: #A3341F; margin-bottom: 20px; }
+h1, h2 { font-family: "Bricolage"; font-weight: 700; letter-spacing: -0.02em; line-height: 1.04; }
+h2 { font-size: 60px; max-width: 1300px; }
+.sub { font-size: 30px; color: var(--tinta-2); margin-top: 20px; max-width: 1150px; line-height: 1.35; }
+.pie { position: absolute; left: 112px; right: 112px; bottom: 36px; display: flex; justify-content: space-between;
+       font-family: "PlexMono"; font-size: 16px; color: var(--tinta-2); }
+.cuerpo { flex: 1; display: flex; align-items: center; margin-top: 40px; }
+.acento { color: var(--jitomate); }
+strong { font-weight: 600; }
+
+/* Portada */
+.portada { background: var(--tinta); color: var(--papel); justify-content: flex-end; }
+.portada h1 { font-size: 108px; max-width: 1250px; }
+.portada .sub { color: #CFC3B2; }
+.portada .kicker { color: #E8826F; }
+.portada .pie { color: #9D9183; }
+.ticket-borde { position: absolute; top: 0; left: 0; right: 0; height: 18px;
+  background: radial-gradient(circle at 12px -2px, transparent 12px, var(--jitomate) 13px) 0 0/24px 18px; }
+
+/* Problema: lista de chats */
+.chats { width: 620px; background: #fff; border: 1px solid var(--linea); border-radius: 16px; overflow: hidden; }
+.chat-fila { display: flex; align-items: center; gap: 20px; padding: 20px 26px; border-bottom: 1px solid var(--papel-2); font-size: 24px; }
+.chat-fila:last-child { border-bottom: 0; }
+.avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--papel-2); flex: none; }
+.chat-txt { flex: 1; min-width: 0; }
+.chat-txt b { display: block; font-weight: 600; }
+.chat-txt span { color: var(--tinta-2); font-size: 21px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.badge { background: var(--jitomate); color: #fff; font-family: "PlexMono"; font-weight: 600; font-size: 18px; border-radius: 99px; padding: 4px 12px; }
+.dolores { margin-left: 96px; display: grid; gap: 40px; }
+.dolor { font-size: 34px; line-height: 1.25; max-width: 560px; padding-left: 28px; border-left: 4px solid var(--jitomate); }
+.dolor small { display: block; font-size: 24px; color: var(--tinta-2); margin-top: 6px; }
+
+/* Flujos (diagramas en HTML) */
+.flujo { display: flex; align-items: stretch; gap: 0; width: 100%; }
+.paso { flex: 1; background: #fff; border: 1.5px solid var(--linea); border-radius: 12px; padding: 22px 20px; font-size: 24px; line-height: 1.25; position: relative; }
+.paso b { display: block; font-family: "Bricolage"; font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+.paso span { color: var(--tinta-2); font-size: 21px; }
+.paso.clave { border: 2.5px solid var(--jitomate); background: var(--jitomate-suave); }
+.flecha { flex: none; width: 44px; display: grid; place-items: center; color: var(--tinta-2); font-size: 30px; }
+.nota-flujo { margin-top: 36px; font-size: 26px; color: var(--tinta-2); display: flex; gap: 48px; }
+.nota-flujo div { padding-left: 20px; border-left: 3px solid var(--linea); max-width: 640px; }
+
+/* Demo: chat + comanda */
+.demo { display: grid; grid-template-columns: 1fr 460px; gap: 72px; width: 100%; align-items: center; }
+.conv { display: grid; gap: 10px; }
+.msg { max-width: 80%; padding: 11px 18px; border-radius: 16px; font-size: 22px; line-height: 1.3; }
+.msg.cli { background: var(--chat); justify-self: end; border-bottom-right-radius: 4px; }
+.msg.bot { background: #fff; border: 1px solid var(--linea); border-bottom-left-radius: 4px; }
+.msg em { font-style: normal; color: var(--tinta-2); font-size: 18px; display: block; margin-top: 4px; font-family: "PlexMono"; }
+.comanda { background: #fff; font-family: "PlexMono"; font-size: 22px; padding: 34px 32px 40px; box-shadow: 0 1px 0 var(--linea); position: relative; line-height: 1.5; }
+.comanda::after { content: ""; position: absolute; left: 0; right: 0; bottom: -14px; height: 14px;
+  background: radial-gradient(circle at 10px 0, #fff 10px, transparent 11px) 0 0/20px 14px; }
+.comanda h3 { font-family: "Bricolage"; font-size: 34px; margin-bottom: 6px; }
+.comanda .etq { color: var(--jitomate); font-weight: 600; font-size: 18px; letter-spacing: .06em; }
+.comanda hr { border: 0; border-top: 2px dashed var(--linea); margin: 14px 0; }
+.comanda .tot { display: flex; justify-content: space-between; font-weight: 600; font-size: 26px; }
+
+/* Arquitectura */
+.arq { width: 100%; }
+
+/* Patrón */
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; width: 100%; }
+.columna h3 { font-family: "Bricolage"; font-size: 34px; margin-bottom: 22px; }
+.columna h3 small { font-family: "Plex"; font-weight: 400; font-size: 22px; color: var(--tinta-2); margin-left: 10px; }
+.cadena { display: grid; gap: 12px; }
+.eslabon { display: flex; align-items: center; gap: 18px; font-size: 25px; background: #fff; border: 1.5px solid var(--linea); border-radius: 12px; padding: 16px 22px; }
+.eslabon i { font-style: normal; font-family: "PlexMono"; font-weight: 600; color: var(--jitomate); width: 30px; }
+.eslabon span { color: var(--tinta-2); font-size: 21px; margin-left: auto; text-align: right; }
+
+/* Tablas */
+table { border-collapse: collapse; width: 100%; font-size: 27px; }
+th { text-align: left; font-family: "PlexMono"; font-weight: 400; font-size: 18px; text-transform: uppercase; letter-spacing: .06em; color: var(--tinta-2); padding: 0 20px 14px 0; border-bottom: 2px solid var(--tinta); }
+td { padding: 20px 20px 20px 0; border-bottom: 1px solid var(--linea); vertical-align: top; }
+td.num { font-family: "PlexMono"; font-weight: 600; white-space: nowrap; }
+tr.resalta td { color: var(--jitomate); }
+.costos { display: grid; grid-template-columns: 380px 1fr; gap: 80px; width: 100%; align-items: center; }
+.cifra { font-family: "Bricolage"; font-weight: 800; font-size: 150px; line-height: .9; letter-spacing: -0.04em; color: var(--jitomate); }
+.cifra-txt { font-size: 28px; color: var(--tinta-2); margin-top: 18px; line-height: 1.3; }
+
+/* Planes */
+.planes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; width: 100%; }
+.plan { background: #fff; border: 1.5px solid var(--linea); border-radius: 14px; padding: 32px 32px 28px; }
+.plan.destacado { border: 2.5px solid var(--jitomate); }
+.plan h3 { font-family: "Bricolage"; font-size: 34px; }
+.plan .para { font-size: 21px; color: var(--tinta-2); margin: 6px 0 22px; min-height: 54px; }
+.plan .precio { font-family: "Bricolage"; font-weight: 800; font-size: 64px; letter-spacing: -0.03em; }
+.plan .precio small { font-size: 24px; font-weight: 500; color: var(--tinta-2); }
+.plan dl { margin-top: 18px; display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; font-size: 21px; }
+.plan dt { color: var(--tinta-2); }
+.plan dd { font-family: "PlexMono"; font-weight: 600; text-align: right; }
+.franja { margin-top: 36px; display: flex; gap: 64px; font-size: 27px; }
+.franja div b { font-family: "Bricolage"; font-size: 44px; display: block; color: var(--jitomate); }
+
+/* Pasos de venta */
+.pasos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; width: 100%; }
+.pasos div { border-top: 4px solid var(--tinta); padding-top: 22px; font-size: 27px; line-height: 1.3; }
+.pasos div b { font-family: "PlexMono"; color: var(--jitomate); font-size: 22px; display: block; margin-bottom: 12px; }
+.pasos div strong { font-family: "Bricolage"; font-size: 36px; display: block; margin-bottom: 10px; }
+.objeciones { margin-top: 56px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px 56px; font-size: 24px; }
+.objeciones p b { font-weight: 600; }
+
+/* Cierre */
+.cierre { background: var(--jitomate); color: #fff; justify-content: center; padding-top: 72px; }
+.cierre h2 { font-size: 92px; max-width: 1200px; }
+.cierre .sub { color: #FBE3DD; }
+.cierre .pie { color: #FFF4F1; }
+.cierre .kicker { color: #FBE3DD; }
+
+/* Lámina 3: teléfono con WhatsApp */
+.tel-layout { display: grid; grid-template-columns: 1fr 400px; gap: 72px; height: 100%; }
+.tel-texto { display: flex; flex-direction: column; justify-content: center; }
+.tel-texto h2 { font-size: 54px; }
+.pasos-tel { list-style: none; margin-top: 40px; display: grid; gap: 22px; }
+.pasos-tel li { display: flex; gap: 20px; align-items: flex-start; font-size: 23px; color: var(--tinta-2); line-height: 1.3; }
+.pasos-tel li b { display: block; color: var(--tinta); font-size: 28px; font-weight: 600; }
+.pasos-tel i, .wa-msg .num { font-style: normal; font-family: "PlexMono"; font-weight: 600; background: var(--jitomate); color: #fff;
+  border-radius: 50%; display: grid; place-items: center; flex: none; }
+.pasos-tel i { width: 44px; height: 44px; font-size: 22px; margin-top: 2px; }
+.telefono { align-self: center; width: 400px; height: 770px; margin-top: -40px; background: #1E1915; border-radius: 52px; padding: 14px; }
+.pantalla { width: 100%; height: 100%; border-radius: 40px; overflow: hidden; display: flex; flex-direction: column; background: #EFE7DC; }
+.wa-barra { background: #1F5C4B; color: #fff; display: flex; align-items: center; gap: 12px; padding: 26px 18px 12px; font-size: 20px; }
+.wa-barra small { display: block; font-size: 15px; opacity: .85; }
+.wa-atras { font-size: 32px; line-height: 1; }
+.wa-foto { width: 40px; height: 40px; border-radius: 50%; background: var(--jitomate); display: grid; place-items: center; font-family: "Bricolage"; font-weight: 700; font-size: 16px; }
+.wa-chat { flex: 1; padding: 14px 14px 8px; display: flex; flex-direction: column; gap: 7px; overflow: hidden; }
+.wa-msg { position: relative; max-width: 82%; padding: 6px 11px 16px; border-radius: 10px; font-size: 16px; line-height: 1.32; box-shadow: 0 1px 0 rgba(0,0,0,.08); }
+.wa-msg s { text-decoration: none; position: absolute; right: 8px; bottom: 3px; font-size: 11px; color: #5C5249; font-family: "PlexMono"; }
+.wa-msg.yo { align-self: flex-end; background: #D9F5C9; border-top-right-radius: 2px; }
+.wa-msg.el { align-self: flex-start; background: #fff; border-top-left-radius: 2px; }
+.wa-msg .num { position: absolute; top: -10px; width: 30px; height: 30px; font-size: 15px; border: 2px solid var(--papel); }
+.wa-msg.yo .num { left: -16px; }
+.wa-msg.el .num { right: -16px; }
+.wa-mapa { width: 200px; padding-top: 6px; }
+.mapa { height: 46px; border-radius: 6px; margin-bottom: 6px; position: relative;
+  background: linear-gradient(90deg, transparent 46%, #fff 46% 54%, transparent 54%), linear-gradient(0deg, transparent 40%, #fff 40% 48%, transparent 48%), #CFE3C6; }
+.pin { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -16px 0 0 -9px; background: var(--jitomate); border-radius: 50% 50% 50% 0; transform: rotate(-45deg); }
+.wa-input { padding: 6px 14px 16px; }
+.wa-input div { background: #fff; border-radius: 22px; padding: 10px 18px; font-size: 16px; color: #9A9085; }
+
+/* Lámina 4: cocina y avisos */
+.cocina-demo { display: grid; grid-template-columns: 1fr 64px 440px; gap: 24px; width: 100%; align-items: center; }
+.tablero { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; background: var(--tinta); border-radius: 16px; padding: 20px; }
+.col { background: #2B2520; border-radius: 10px; padding: 18px; min-height: 380px; }
+.col h3 { font-family: "PlexMono"; font-weight: 600; font-size: 17px; letter-spacing: .06em; text-transform: uppercase; color: #CFC3B2; margin-bottom: 14px; }
+.col.activa { outline: 3px solid var(--jitomate); }
+.col.activa h3 { color: #F2A291; }
+.tk { background: #fff; border-radius: 8px; padding: 16px; font-size: 22px; line-height: 1.35; color: var(--tinta); }
+.tk b { display: block; font-family: "Bricolage"; font-size: 28px; }
+.tk span { display: block; font-family: "PlexMono"; font-weight: 600; margin-top: 8px; font-size: 22px; }
+.tk-fant { opacity: .8; font-size: 18px; }
+.flecha-grande { font-size: 56px; color: var(--jitomate); text-align: center; }
+.avisos { display: grid; gap: 16px; }
+.aviso { background: #fff; border: 1px solid var(--linea); border-radius: 18px; padding: 16px 20px; font-size: 24px; font-weight: 600; }
+.aviso small { display: block; font-family: "PlexMono"; font-weight: 400; font-size: 15px; color: var(--tinta-2); margin-bottom: 6px; }
+.avisos p { font-size: 22px; color: var(--tinta-2); margin-top: 8px; line-height: 1.35; }
+
+.cierre h2 { font-size: 76px; }
+.resumen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: 56px; }
+.resumen div { border-top: 3px solid #FBE3DD; padding-top: 18px; font-size: 26px; color: #FFF4F1; line-height: 1.35; }
+.resumen b { display: block; font-family: "Bricolage"; font-size: 52px; font-weight: 800; letter-spacing: -0.02em; color: #fff; margin-bottom: 6px; }
+.cierre .sub { margin-top: 48px; color: #FFF4F1; }
+.preguntas { font-family: "Bricolage"; font-weight: 700; font-size: 40px; margin-top: 28px; }
+/* Lámina 7: cobro */
+.cobro { display: grid; grid-template-columns: 1.15fr 1fr; gap: 48px; width: 100%; align-items: stretch; }
+.cr { background: #fff; border: 2.5px solid var(--jitomate); border-radius: 16px; padding: 34px 38px; }
+.cr-etq { font-family: "PlexMono"; font-weight: 600; font-size: 18px; letter-spacing: .06em; text-transform: uppercase; color: #A3341F; }
+.cr-precio { font-family: "Bricolage"; font-weight: 800; font-size: 96px; letter-spacing: -0.04em; line-height: 1; margin-top: 10px; }
+.cr-precio small { font-size: 30px; font-weight: 500; color: var(--tinta-2); letter-spacing: 0; }
+.cr-sub { font-size: 23px; color: var(--tinta-2); margin-top: 8px; }
+.cr-num { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 26px 0 22px; padding: 18px 0; border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea); }
+.cr-num dt { font-size: 18px; color: var(--tinta-2); }
+.cr-num dd { font-family: "Bricolage"; font-weight: 700; font-size: 40px; }
+.cr-meta { font-size: 21px; line-height: 1.4; color: var(--tinta-2); }
+.grandes { display: flex; flex-direction: column; gap: 16px; }
+.grandes-tit { font-family: "PlexMono"; font-size: 18px; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-2); }
+.gp { display: flex; justify-content: space-between; align-items: center; gap: 20px; background: #fff; border: 1.5px solid var(--linea); border-radius: 14px; padding: 20px 24px; }
+.gp b { display: block; font-family: "Bricolage"; font-size: 30px; }
+.gp span { font-size: 19px; color: var(--tinta-2); }
+.gp-precio { font-family: "Bricolage"; font-weight: 800; font-size: 40px; white-space: nowrap; }
+.gp-precio small { font-size: 18px; font-weight: 500; color: var(--tinta-2); }
+.equilibrio { margin-top: auto; background: var(--tinta); color: #EFE7DA; border-radius: 14px; padding: 22px 24px; font-size: 22px; line-height: 1.35; }
+.equilibrio b { display: block; font-family: "Bricolage"; font-size: 40px; color: #fff; }
+
+/* Lámina: hoy vs sistema */
+table.antes { font-size: 27px; }
+table.antes th:nth-child(3), table.antes td:nth-child(3) { color: var(--tinta); font-weight: 600; }
+table.antes th:nth-child(3) { color: #A3341F; }
+table.antes td:first-child { font-family: "Bricolage"; font-weight: 700; width: 280px; }
+table.antes td:nth-child(2) { color: var(--tinta-2); }
+table.antes td { padding: 18px 24px 18px 0; }
+
+/* Lámina: por mensaje y por token */
+.dos-cobros { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+.cobro-card { background: #fff; border: 1.5px solid var(--linea); border-radius: 16px; padding: 22px 30px; }
+.cc-tit { font-family: "Bricolage"; font-weight: 700; font-size: 28px; margin-bottom: 8px; }
+.cobro-card dl div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid var(--papel-2); font-size: 22px; }
+.cobro-card dt { color: var(--tinta-2); }
+.cobro-card dd { font-family: "PlexMono"; font-weight: 600; white-space: nowrap; }
+.cobro-card dd.gratis { color: #2E6B3A; }
+.cobro-card dd.acento { color: var(--jitomate); }
+.cobro-card p { font-size: 19px; color: var(--tinta-2); margin-top: 10px; line-height: 1.4; }
+.franja-costo { margin-top: 18px; background: var(--tinta); color: #EFE7DA; border-radius: 14px; padding: 18px 26px; font-size: 23px; line-height: 1.4; }
+.franja-costo b { color: #fff; }
+
+/* Lámina: más eficiente */
+.efi { display: grid; grid-template-columns: 1.25fr 1fr; gap: 64px; width: 100%; align-items: center; }
+.b-tit { font-family: "PlexMono"; font-size: 18px; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-2); margin-bottom: 22px; }
+.barra { margin-bottom: 26px; }
+.barra span { display: block; font-size: 23px; margin-bottom: 8px; }
+.barra .b { display: flex; align-items: center; gap: 16px; }
+.barra i { display: block; height: 44px; background: #B9AE9F; border-radius: 4px; min-width: 14px; }
+.barra em { font-style: normal; font-family: "PlexMono"; font-weight: 600; font-size: 26px; white-space: nowrap; }
+.barra.elegida span { font-weight: 600; }
+.barra.elegida i { background: var(--jitomate); }
+.barra.elegida em { color: var(--jitomate); font-size: 32px; }
+.medidas { list-style: none; display: grid; gap: 20px; }
+.medidas li { font-size: 22px; color: var(--tinta-2); line-height: 1.35; padding-left: 20px; border-left: 4px solid var(--jitomate); }
+.medidas b { display: block; font-size: 26px; color: var(--tinta); }
+
+/* Lámina: por qué le conviene */
+.roi { display: grid; grid-template-columns: 1fr auto 1fr; gap: 40px; width: 100%; align-items: center; }
+.roi-col { background: #fff; border: 1.5px solid var(--linea); border-radius: 16px; padding: 34px 36px; }
+.roi-col.nosotros { border: 2.5px solid var(--jitomate); }
+.roi-num { font-family: "Bricolage"; font-weight: 800; font-size: 110px; letter-spacing: -0.04em; line-height: 1; }
+.roi-col.nosotros .roi-num { color: var(--jitomate); }
+.roi-txt { font-size: 27px; margin-top: 12px; line-height: 1.3; }
+.roi-txt small { font-size: 20px; color: var(--tinta-2); }
+.roi-vs { font-family: "Bricolage"; font-size: 56px; color: var(--tinta-2); }
+.roi-nota { grid-column: 1 / -1; font-size: 25px; color: var(--tinta-2); line-height: 1.4; }
+.roi-nota b { color: var(--tinta); }
+
+/* Lámina: mercadotecnia */
+.mkt { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; width: 100%; }
+.mkt div { background: #fff; border: 1.5px solid var(--linea); border-radius: 14px; padding: 24px 28px; font-size: 23px; line-height: 1.4; color: var(--tinta-2); }
+.mkt b { display: block; font-family: "Bricolage"; font-size: 30px; color: var(--tinta); margin-bottom: 6px; }
+
+/* Notas del orador */
+.notas { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(20,17,15,.94); color: #EFE7DA; font: 18px/1.45 "Plex", sans-serif;
+         padding: 18px 28px; display: none; max-height: 34vh; overflow: auto; }
+body.ver-notas .notas { display: block; }
+.ayuda { position: fixed; right: 14px; top: 10px; color: #A89D8F; font: 13px "PlexMono", monospace; }
+</style>
+</head>
+<body>
+<div class="ayuda">← → avanzar · N notas · F pantalla completa</div>
+<div class="deck" id="deck">
+
+<!-- 1 · Portada (0:30) -->
+<section class="slide portada" data-quien="Integrante 1" data-min="0:30" data-notas="Presentar al equipo. 'Hoy les presentamos una propuesta para Casa Rincón, una pizzería con reparto: un asistente que toma pedidos completos por WhatsApp.'">
+  <div class="ticket-borde"></div>
+  <div class="kicker">Propuesta para Casa Rincón · Chatbot de WhatsApp</div>
+  <h1>Pedidos por WhatsApp que llegan completos a la cocina</h1>
+  <p class="sub">Un asistente que atiende el WhatsApp de la pizzería, arma el pedido y lo manda a la cocina.</p>
+  <div class="pie"><span>[Integrante 1] · [Integrante 2] · [Integrante 3] · [Integrante 4] · UNSIJ</span><span>Diciembre 2026</span></div>
+</section>
+
+<!-- 2 · Hoy vs con el sistema -->
+<section class="slide" data-quien="Integrante 1" data-min="1:30" data-notas="Punto del profesor: una mejor idea de lo que ya se hace. Hoy el WhatsApp se atiende a mano: una persona, un chat a la vez, y el pedido llega a la cocina en papel o de palabra. Recorrer fila por fila: lo mismo que ya hacen, pero ordenado y sin errores de precio. No dar cifras que no tengamos.">
+  <div class="kicker">Lo que ya se hace, pero mejor</div>
+  <h2>Hoy el WhatsApp se atiende a mano; el sistema hace lo mismo, sin errores</h2>
+  <div class="cuerpo">
+    <table class="antes">
+      <thead><tr><th></th><th>Hoy, a mano</th><th>Con el sistema</th></tr></thead>
+      <tbody>
+        <tr><td>Contestar</td><td>una persona, un chat a la vez</td><td>a todos al mismo tiempo, a cualquier hora</td></tr>
+        <tr><td>Precio y total</td><td>lo calcula quien atiende</td><td>sale del menú, siempre exacto</td></tr>
+        <tr><td>Pedido a la cocina</td><td>en papel o de palabra</td><td>aparece en pantalla, con mapa y cambio</td></tr>
+        <tr><td>Avisar al cliente</td><td>si alguien se acuerda</td><td>automático: en preparación, en camino</td></tr>
+        <tr><td>Registro</td><td>no queda nada</td><td>cada pedido queda guardado</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="pie"><span>Comparación general; no son mediciones de Casa Rincón</span><span>2 / 12</span></div>
+</section>
+
+<!-- 3 · Así platica el bot (2:30) -->
+<section class="slide" data-quien="Integrante 1" data-min="2:30" data-notas="Recorrer el teléfono de arriba a abajo señalando cada número. (1) Laura escribe todo junto y con sus palabras; el bot lo entiende. (2) Contesta con el precio exacto del menú: ese número no lo inventa la IA, lo calcula el programa. (3) Solo pregunta lo que falta: aquí, a dónde llevarlo. (4) Antes de mandar nada, le muestra el total y espera su 'sí'. (5) El pedido llega a la pantalla de la cocina y el cliente recibe avisos.">
+  <div class="tel-layout">
+    <div class="tel-texto">
+      <div class="kicker">Cómo platica el bot</div>
+      <h2>Así se ve un pedido desde el celular del cliente</h2>
+      <ol class="pasos-tel">
+        <li><i>1</i><div><b>Entiende lo que escribe</b>aunque pida todo junto y con sus palabras</div></li>
+        <li><i>2</i><div><b>Responde con el precio del menú</b>el total lo calcula el programa, no la IA</div></li>
+        <li><i>3</i><div><b>Pregunta solo lo que falta</b>entrega, ubicación y forma de pago</div></li>
+        <li><i>4</i><div><b>Confirma antes de enviar</b>el cliente ve el total y dice que sí</div></li>
+        <li><i>5</i><div><b>Manda el pedido a la cocina</b>y le avisa al cliente cómo va</div></li>
+      </ol>
+    </div>
+    <div class="telefono" aria-label="Conversación de WhatsApp en un teléfono">
+      <div class="pantalla">
+        <div class="wa-barra"><span class="wa-atras">‹</span><div class="wa-foto">CR</div><div><b>Casa Rincón</b><small>en línea</small></div></div>
+        <div class="wa-chat">
+          <div class="wa-msg yo"><span class="num">1</span>hola! quiero una juppa familiar mitad pepperoni<s>20:12</s></div>
+          <div class="wa-msg el"><span class="num">2</span>¡Hola, Laura! Familiar mitad Juppa / Pepperoni: <b>$350</b>. ¿Con orilla por $170 más?<s>20:12</s></div>
+          <div class="wa-msg yo">sin orilla, a domicilio porfa<s>20:13</s></div>
+          <div class="wa-msg el"><span class="num">3</span>Va. ¿Me mandas tu ubicación y cómo pagas?<s>20:13</s></div>
+          <div class="wa-msg yo wa-mapa"><div class="mapa"><div class="pin"></div></div>Ubicación · efectivo<s>20:13</s></div>
+          <div class="wa-msg el"><span class="num">4</span>Total <b>$350</b>, a domicilio y en efectivo. ¿Lo mando a cocina?<s>20:14</s></div>
+          <div class="wa-msg yo">sí<s>20:14</s></div>
+          <div class="wa-msg el"><span class="num">5</span>¡Listo! Pedido <b>#12</b>. Te aviso cuando esté en el horno.<s>20:14</s></div>
+        </div>
+        <div class="wa-input"><div>Mensaje</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="pie"><span>Conversación de ejemplo con el menú de Casa Rincón</span><span>3 / 12</span></div>
+</section>
+
+<!-- 4 · Demo (4:30) -->
+<section class="slide" data-quien="Integrante 2" data-min="1:30" data-notas="Ahora el lado del restaurante. El pedido confirmado aparece en la pantalla de la cocina, en la columna Nuevos. Cuando la cocina lo mueve a En preparación, el cliente recibe el aviso por WhatsApp sin que nadie escriba; cuando está listo, le llega que va en camino. Los avisos no usan IA.">
+  <div class="kicker">Del lado del restaurante</div>
+  <h2>El pedido aparece en la cocina y el cliente recibe avisos solo</h2>
+  <div class="cuerpo">
+    <div class="cocina-demo">
+      <div class="tablero" aria-label="Pantalla de cocina">
+        <div class="col"><h3>Nuevos</h3><div class="tk tk-fant">#13 · Grande Hawaiana</div></div>
+        <div class="col activa"><h3>En preparación</h3>
+          <div class="tk"><b>#12 · Laura</b>Familiar Juppa / Pepperoni<br>A domicilio · efectivo<span>$350</span></div></div>
+        <div class="col"><h3>Listos</h3><div class="tk tk-fant">#11 · Pasta 5 Quesos</div></div>
+      </div>
+      <div class="flecha-grande">→</div>
+      <div class="avisos">
+        <div class="aviso"><small>WhatsApp · Casa Rincón · 20:20</small>¡Tu pedido #12 ya está en el horno!</div>
+        <div class="aviso"><small>WhatsApp · Casa Rincón · 20:41</small>Tu pedido #12 ya va en camino. ¡Prepárate!</div>
+        <p>La cocina solo mueve la tarjeta; el aviso sale automático y sin costo de IA.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pie"><span>Pantalla de cocina de ejemplo para Casa Rincón</span><span>4 / 12</span></div>
+</section>
+
+<!-- 5 · Cómo funciona (2:30) -->
+<section class="slide" data-quien="Integrante 2" data-min="2:00" data-notas="Contarlo como una historia, siguiendo los números. Arriba: con cada mensaje del cliente pasa lo mismo (1 a 5) y se repite hasta que confirma. La IA solo entiende y conversa; los precios los calcula el programa con el menú (recuadro rojo), por eso no se equivoca de total. Abajo: cuando el cliente dice que sí, el pedido aparece en la cocina y el cliente recibe avisos sin que nadie escriba.">
+  <div class="kicker">Cómo funciona</div>
+  <h2>Cada mensaje sigue los mismos 5 pasos; al confirmar, el pedido va a la cocina</h2>
+  <div class="cuerpo">
+    <svg class="arq" viewBox="0 0 1400 480" role="img" aria-label="Recorrido de un mensaje y de un pedido confirmado" font-family="Plex">
+      <defs><marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5C5249"/></marker>
+        <marker id="flr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#C2412D"/></marker></defs>
+      <!-- ciclo -->
+      <g fill="none" stroke="#5C5249" stroke-width="2">
+        <path d="M248 149H286" marker-end="url(#fl)"/>
+        <path d="M536 149H574" marker-end="url(#fl)"/>
+        <path d="M824 149H862" marker-end="url(#fl)"/>
+        <path d="M1112 149H1150" marker-end="url(#fl)"/>
+        <path d="M1276 64V22H124V60" stroke-dasharray="7 6" marker-end="url(#fl)"/>
+      </g>
+      <text x="700" y="50" text-anchor="middle" font-size="20" fill="#5C5249">se repite con cada mensaje, hasta que el cliente confirma</text>
+      <!-- cajas del ciclo -->
+      <g font-size="20" fill="#5C5249">
+        <rect x="0" y="64" width="248" height="170" rx="14" fill="#fff" stroke="#CBBFAD" stroke-width="2"/>
+        <circle cx="38" cy="102" r="20" fill="#1E1915"/><text x="38" y="109" text-anchor="middle" font-family="PlexMono" font-weight="600" fill="#fff">1</text>
+        <text x="20" y="160" font-family="Bricolage" font-weight="700" font-size="23" fill="#1E1915">Cliente escribe</text>
+        <text x="20" y="190">en WhatsApp, con</text><text x="20" y="214">sus palabras</text>
+
+        <rect x="288" y="64" width="248" height="170" rx="14" fill="#fff" stroke="#CBBFAD" stroke-width="2"/>
+        <circle cx="326" cy="102" r="20" fill="#1E1915"/><text x="326" y="109" text-anchor="middle" font-family="PlexMono" font-weight="600" fill="#fff">2</text>
+        <text x="308" y="160" font-family="Bricolage" font-weight="700" font-size="23" fill="#1E1915">WhatsApp lo envía</text>
+        <text x="308" y="190">a nuestro programa</text><text x="308" y="214">por internet</text>
+
+        <rect x="576" y="64" width="248" height="170" rx="14" fill="#fff" stroke="#CBBFAD" stroke-width="2"/>
+        <circle cx="614" cy="102" r="20" fill="#1E1915"/><text x="614" y="109" text-anchor="middle" font-family="PlexMono" font-weight="600" fill="#fff">3</text>
+        <text x="596" y="160" font-family="Bricolage" font-weight="700" font-size="23" fill="#1E1915">La IA entiende</text>
+        <text x="596" y="190">qué quiere y qué</text><text x="596" y="214">falta preguntar</text>
+
+        <rect x="864" y="64" width="248" height="170" rx="14" fill="#F3D9D2" stroke="#C2412D" stroke-width="3"/>
+        <circle cx="902" cy="102" r="20" fill="#C2412D"/><text x="902" y="109" text-anchor="middle" font-family="PlexMono" font-weight="600" fill="#fff">4</text>
+        <text x="884" y="160" font-family="Bricolage" font-weight="700" font-size="23" fill="#1E1915">El programa suma</text>
+        <text x="884" y="190" fill="#1E1915">precios y total</text><text x="884" y="214" fill="#1E1915">con el menú</text>
+
+        <rect x="1152" y="64" width="248" height="170" rx="14" fill="#fff" stroke="#CBBFAD" stroke-width="2"/>
+        <circle cx="1190" cy="102" r="20" fill="#1E1915"/><text x="1190" y="109" text-anchor="middle" font-family="PlexMono" font-weight="600" fill="#fff">5</text>
+        <text x="1172" y="160" font-family="Bricolage" font-weight="700" font-size="23" fill="#1E1915">Le contestamos</text>
+        <text x="1172" y="190">por el mismo</text><text x="1172" y="214">WhatsApp</text>
+      </g>
+      <!-- al confirmar -->
+      <g fill="none" stroke="#C2412D" stroke-width="2.5">
+        <path d="M988 236V316" marker-end="url(#flr)"/>
+        <path d="M1112 398H1150" marker-end="url(#flr)"/>
+      </g>
+      <text x="972" y="284" text-anchor="end" font-size="20" font-weight="600" fill="#A3341F">cuando el cliente dice “sí”</text>
+      <g font-size="20" fill="#FBE3DD">
+        <rect x="864" y="320" width="248" height="156" rx="14" fill="#1E1915"/>
+        <circle cx="902" cy="358" r="20" fill="#C2412D"/><text x="902" y="365" text-anchor="middle" font-family="PlexMono" font-weight="600" fill="#fff">6</text>
+        <text x="884" y="406" font-family="Bricolage" font-weight="700" font-size="23" fill="#fff">Llega a la cocina</text>
+        <text x="884" y="436">en una pantalla</text>
+
+        <rect x="1152" y="320" width="248" height="156" rx="14" fill="#1E1915"/>
+        <circle cx="1190" cy="358" r="20" fill="#C2412D"/><text x="1190" y="365" text-anchor="middle" font-family="PlexMono" font-weight="600" fill="#fff">7</text>
+        <text x="1172" y="406" font-family="Bricolage" font-weight="700" font-size="23" fill="#fff">Avisos al cliente</text>
+        <text x="1172" y="436">“en preparación”</text><text x="1172" y="460">y “en camino”</text>
+      </g>
+      <!-- idea clave -->
+      <rect x="0" y="320" width="800" height="156" rx="14" fill="none" stroke="#C2412D" stroke-width="2" stroke-dasharray="2 0"/>
+      <text x="32" y="380" font-family="Bricolage" font-weight="700" font-size="32" fill="#1E1915">La IA conversa, pero no pone los precios.</text>
+      <text x="32" y="420" font-size="23" fill="#5C5249">El total siempre lo calcula el programa con el menú, y nada</text>
+      <text x="32" y="450" font-size="23" fill="#5C5249">se manda a la cocina sin que el cliente vea el total y diga que sí.</text>
+    </svg>
+  </div>
+  <div class="pie"><span>Conexión oficial de WhatsApp Business (Meta) · IA: Claude Haiku</span><span>5 / 12</span></div>
+</section>
+
+<!-- 6 · Por mensaje y por token -->
+<section class="slide" data-quien="Integrante 2" data-min="2:00" data-notas="Punto del profesor: cuánto cobra WhatsApp por token. Aclarar: WhatsApp (Meta) NO cobra por token, cobra por mensaje que el negocio envía; los mensajes del cliente son gratis y los primeros 1,000 de servicio al mes también. La que cobra por token es la IA: un token es un pedazo de palabra, unas 4 letras. Una conversación usa unos 100,000 tokens, casi todos guardados en caché, que es 10 veces más barata, por eso sale en 10 centavos. Dato extra: Meta tiene su propio agente de IA que sí cobra por token, pero no publica tarifa para México. Tarifas vigentes desde el 1 de octubre de 2026, dólar a $18.50.">
+  <div class="kicker">Cuánto cobra WhatsApp</div>
+  <h2>WhatsApp no cobra por token, cobra por mensaje; la IA es la que cobra por token</h2>
+  <div class="cuerpo" style="flex-direction:column;align-items:stretch;justify-content:center">
+    <div class="dos-cobros">
+      <div class="cobro-card">
+        <div class="cc-tit">WhatsApp (Meta) · por mensaje</div>
+        <dl>
+          <div><dt>Respuesta del negocio en las 24 h</dt><dd>$0.16</dd></div>
+          <div><dt>Aviso con plantilla (pedido listo)</dt><dd>$0.16</dd></div>
+          <div><dt>Promoción o publicidad</dt><dd>$0.73</dd></div>
+          <div><dt>Mensajes del cliente</dt><dd class="gratis">gratis</dd></div>
+        </dl>
+        <p>Los primeros 1,000 mensajes de servicio del mes son gratis.</p>
+      </div>
+      <div class="cobro-card">
+        <div class="cc-tit">IA (Claude Haiku 5.5) · por token</div>
+        <dl>
+          <div><dt>1 millón de tokens que lee</dt><dd>$1.85</dd></div>
+          <div><dt>1 millón de tokens que escribe</dt><dd>$9.25</dd></div>
+          <div><dt>Tokens de una conversación</dt><dd>~100,000</dd></div>
+          <div><dt>Costo de una conversación</dt><dd class="acento">~$0.10</dd></div>
+        </dl>
+        <p>Un token es un pedazo de palabra (~4 letras). Casi todo se lee de la caché, 10 veces más barata.</p>
+      </div>
+    </div>
+    <div class="franja-costo">Atender a Casa Rincón (300 conversaciones): <b>IA $31</b> · servidor $150 · soporte $200 · cobro $33 = <b>nos costaría $414 al mes</b>. Meta le cobra directo ~$220.</div>
+  </div>
+  <div class="pie"><span>Tarifas de Meta para México desde 1-oct-2026 · Dólar a $18.50 · Precios sin IVA</span><span>6 / 12</span></div>
+</section>
+
+<!-- 7 · Más eficiente -->
+<section class="slide" data-quien="Integrante 3" data-min="2:00" data-notas="Punto del profesor: más eficiente, más rápido, menos recursos y más ganancia. La gráfica compara cuánto cuesta la IA por conversación: un modelo grande costaría unos 2 pesos; el mismo modelo pequeño sin caché, 73 centavos; con el diseño propuesto, 10 centavos: unas 20 veces menos que el modelo grande. El modelo pequeño además contesta más rápido. A la derecha, las medidas que gastan menos: cada peso que no se gasta es ganancia.">
+  <div class="kicker">Más eficiente</div>
+  <h2>Con el modelo económico y la caché, cada conversación cuesta 20 veces menos</h2>
+  <div class="cuerpo">
+    <div class="efi">
+      <div class="barras" aria-label="Costo de IA por conversación">
+        <div class="b-tit">Costo de IA por conversación (MXN)</div>
+        <div class="barra"><span>Modelo grande (Sonnet 5.5)</span><div class="b"><i style="width:100%"></i><em>$2.08</em></div></div>
+        <div class="barra"><span>Modelo pequeño sin caché</span><div class="b"><i style="width:35%"></i><em>$0.73</em></div></div>
+        <div class="barra elegida"><span>Nuestro diseño: pequeño + caché</span><div class="b"><i style="width:5%"></i><em>$0.10</em></div></div>
+      </div>
+      <ul class="medidas">
+        <li><b>Junta los mensajes seguidos</b>y contesta una vez: menos IA y menos mensajes de Meta</li>
+        <li><b>Avisos y ubicación sin IA</b>el programa los manda solo</li>
+        <li><b>Respuestas cortas</b>1 a 3 frases, como en WhatsApp</li>
+        <li><b>Tope por cliente</b>el gasto no se dispara</li>
+      </ul>
+    </div>
+  </div>
+  <div class="pie"><span>Estimación con ~15 llamadas a la IA por conversación y 50% de margen de seguridad</span><span>7 / 12</span></div>
+</section>
+
+<!-- 7 · Cobro (2:30) -->
+<section class="slide" data-quien="Integrante 3" data-min="2:00" data-notas="Casa Rincón pagaría una instalación de $6,000 y $699 al mes; aparte, Meta le cobra directo los mensajes de WhatsApp (unos $220 al mes con 300 pedidos). A nosotros nos costaría unos $414 al mes atenderla, así que ganaríamos $285 al mes (41%). Los planes Profesional y Empresarial son para negocios más grandes y son los que hacen rentable el proyecto: con 4 restaurantes como Casa Rincón y 2 en Profesional se cubren los gastos fijos de $3,000 al mes. Utilidad antes de pagar nuestro tiempo.">
+  <div class="kicker">Cuánto cobraríamos</div>
+  <h2>Casa Rincón pagaría $699 al mes; los negocios grandes, un plan mayor</h2>
+  <div class="cuerpo">
+    <div class="cobro">
+      <div class="cr">
+        <div class="cr-etq">Casa Rincón · un local</div>
+        <div class="cr-precio">$699<small> /mes</small></div>
+        <div class="cr-sub">+ instalación de $6,000, una vez · hasta 300 conversaciones</div>
+        <dl class="cr-num">
+          <div><dt>Nos costaría</dt><dd>$414</dd></div>
+          <div><dt>Ganaríamos</dt><dd>$285</dd></div>
+          <div><dt>Margen</dt><dd>41%</dd></div>
+        </dl>
+        <div class="cr-meta">WhatsApp lo cobra Meta directo al restaurante: unos $220 al mes. Total para Casa Rincón: unos $919 al mes, ~$3 por pedido.</div>
+      </div>
+      <div class="grandes">
+        <div class="grandes-tit">Para negocios más grandes</div>
+        <div class="gp"><div><b>Profesional</b><span>más pedidos, reportes y respuesta desde el panel</span></div><div class="gp-precio">$1,799<small>/mes</small></div></div>
+        <div class="gp"><div><b>Empresarial</b><span>varias sucursales</span></div><div class="gp-precio"><small>desde </small>$4,990<small>/mes</small></div></div>
+        <div class="equilibrio"><b>6 clientes</b>cubren los gastos fijos: 4 como Casa Rincón y 2 en Profesional</div>
+      </div>
+    </div>
+  </div>
+  <div class="pie"><span>Precios sin IVA · Utilidad antes de pagar nuestro tiempo</span><span>8 / 12</span></div>
+</section>
+
+<!-- 9 · Por qué le conviene -->
+<section class="slide" data-quien="Integrante 3" data-min="1:30" data-notas="Punto del profesor: cuánto pagaría el cliente y por qué su ganancia sería mayor. Con 300 pedidos al mes, a Casa Rincón el sistema le costaría unos 919 pesos al mes, unos 3 pesos por pedido: menos del 1% de un pedido de 350 pesos como el del ejemplo. Si de cada pedido le quedan unos 100 pesos (supuesto, no lo sabemos), con unos 10 pedidos más al mes, que hoy se pierden por no contestar a tiempo, el sistema ya se paga; lo demás es ganancia. Es un cálculo ilustrativo, no un ahorro medido.">
+  <div class="kicker">Por qué le conviene a Casa Rincón</div>
+  <h2>Cada pedido le costaría unos $3, y se pagaría con unos 10 pedidos más al mes</h2>
+  <div class="cuerpo">
+    <div class="roi">
+      <div class="roi-col nosotros"><div class="roi-num">~$3</div><div class="roi-txt">por pedido<br><small>$919 al mes ÷ 300 pedidos: menos del 1% de un pedido de $350</small></div></div>
+      <div class="roi-vs">→</div>
+      <div class="roi-col"><div class="roi-num">~10</div><div class="roi-txt">pedidos más al mes lo pagan<br><small>si de cada pedido le quedan unos $100</small></div></div>
+      <div class="roi-nota"><b>Lo que pase de esos 10 pedidos es ganancia</b> para el restaurante, además del tiempo que ya no gasta contestando el celular.</div>
+    </div>
+  </div>
+  <div class="pie"><span>Cálculo ilustrativo: la ganancia por pedido de Casa Rincón es un supuesto</span><span>9 / 12</span></div>
+</section>
+
+<!-- 10 · Mercadotecnia -->
+<section class="slide" data-quien="Integrante 4" data-min="2:00" data-notas="Punto del profesor: aspectos de mercadotecnia. Cliente ideal, mensaje, canales y precio frente a la competencia. Remarcar: no vendemos inteligencia artificial, vendemos pedidos ordenados y tiempo libre para el dueño.">
+  <div class="kicker">Mercadotecnia</div>
+  <h2>Vendemos pedidos ordenados, no inteligencia artificial</h2>
+  <div class="cuerpo">
+    <div class="mkt">
+      <div><b>Cliente ideal</b>Pizzerías y taquerías con reparto que reciben más de 10 pedidos al día por WhatsApp y contestan desde el celular del dueño.</div>
+      <div><b>Mensaje</b>“Deja de contestar WhatsApp mientras cocinas.” Hablamos de pedidos y tiempo, no de tecnología.</div>
+      <div><b>Canales</b>Visita al local con demo en tablet · referidos con un mes gratis · anuncios de Facebook que abren WhatsApp · grupos de negocios locales.</div>
+      <div><b>Frente a la competencia</b>Un bot a la medida para restaurantes cuesta desde $4,497 al mes. Nosotros: $699 al mes, sin comisión por pedido.</div>
+    </div>
+  </div>
+  <div class="pie"><span>Precio de competencia: Kosmo, plan Starter (sitio del proveedor)</span><span>10 / 12</span></div>
+</section>
+
+<!-- 9 · Clientes (1:30) -->
+<section class="slide" data-quien="Integrante 4" data-min="1:30" data-notas="No vendemos inteligencia artificial: vendemos pedidos ordenados. Las respuestas a dudas se dicen si las preguntan.">
+  <div class="kicker">Cómo se lo vendemos</div>
+  <h2>A Casa Rincón se lo vendemos dejándolo probar antes de pagar</h2>
+  <div class="cuerpo" style="flex-direction:column;align-items:stretch;justify-content:center">
+    <div class="pasos">
+      <div><b>01</b><strong>Visita</strong>Al restaurante en horario tranquilo, con la demo en una tablet.</div>
+      <div><b>02</b><strong>Prueba</strong>El dueño escribe desde su celular con su propio menú.</div>
+      <div><b>03</b><strong>Piloto de 14 días</strong>Si le sirve, paga la instalación y empieza la mensualidad.</div>
+    </div>
+    <div class="objeciones">
+      <p><b>“Es caro”:</b> unos $23 al día más IVA, sin comisión por pedido.</p>
+      <p><b>“¿Y si responde mal?”:</b> nada se confirma sin el total.</p>
+      <p><b>“¿Por qué no ChatGPT?”:</b> no está conectado a tu WhatsApp ni a tu cocina.</p>
+      <p><b>“¿Y si cancelo?”:</b> mes a mes, con 15 días de aviso.</p>
+    </div>
+  </div>
+  <div class="pie"><span>Después de Casa Rincón, el mismo proceso con otros restaurantes</span><span>11 / 12</span></div>
+</section>
+
+<!-- 9 · Cierre (1:00) -->
+<section class="slide cierre" data-quien="Integrante 4" data-min="1:00" data-notas="Resumir en tres frases (una por columna) y abrir preguntas (unos 2 minutos). Siguiente paso: construir el prototipo con la API oficial y probarlo en Casa Rincón.">
+  <div class="kicker">En resumen</div>
+  <h2>Cuesta poco operar y es rentable con pocos clientes</h2>
+  <div class="resumen">
+    <div><b>~$0.10</b>de IA por conversación: la tecnología cuesta centavos</div>
+    <div><b>$699 al mes</b>para Casa Rincón, sin comisión por pedido</div>
+    <div><b>6 clientes</b>cubren los gastos: 4 como Casa Rincón y 2 más grandes</div>
+  </div>
+  <p class="sub">Siguiente paso: construir el prototipo con la API oficial de WhatsApp y probarlo en Casa Rincón.</p>
+  <p class="preguntas">¿Preguntas?</p>
+  <div class="pie"><span>[Integrante 1] · [Integrante 2] · [Integrante 3] · [Integrante 4]</span><span>12 / 12</span></div>
+</section>
+
+</div>
+<div class="notas" id="notas"></div>
+<script>
+const slides = [...document.querySelectorAll('.slide')];
+const notas = document.getElementById('notas');
+let i = Math.max(0, Math.min(slides.length - 1, (parseInt(location.hash.slice(1)) || 1) - 1));
+function escala() {
+  const s = Math.min(innerWidth / 1600, innerHeight / 900);
+  document.getElementById('deck').style.transform = `translate(-50%, -50%) scale(${s})`;
+}
+function ver(n) {
+  i = Math.max(0, Math.min(slides.length - 1, n));
+  slides.forEach((s, k) => s.classList.toggle('on', k === i));
+  const d = slides[i].dataset; notas.textContent = `${i + 1}/${slides.length} · ${d.quien || ''} · ${d.min || ''} min · ${d.notas || ''}`;
+  history.replaceState(null, '', '#' + (i + 1));
+}
+addEventListener('resize', escala);
+addEventListener('keydown', e => {
+  if (['ArrowRight', 'PageDown', ' '].includes(e.key)) ver(i + 1);
+  else if (['ArrowLeft', 'PageUp'].includes(e.key)) ver(i - 1);
+  else if (e.key.toLowerCase() === 'n') document.body.classList.toggle('ver-notas');
+  else if (e.key.toLowerCase() === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+});
+addEventListener('click', e => { if (!e.target.closest('.notas')) ver(e.clientX > innerWidth / 2 ? i + 1 : i - 1); });
+escala(); ver(i);
+</script>
+</body>
+</html>
