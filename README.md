@@ -18,12 +18,12 @@ Presentación de clase (12 láminas, 20 minutos, 4 integrantes).
 
 ## Reparto
 
-| Integrante | Láminas | Minutos |
+| Expone | Láminas | Minutos |
 | --- | --- | --- |
-| 1 | 1 Portada · 2 Hoy vs. con el sistema · 3 Cómo platica el bot | 4.5 |
-| 2 | 4 Cocina · 5 Cómo funciona · 6 Cuánto cobra WhatsApp | 5.5 |
-| 3 | 7 Más eficiente · 8 Cuánto pagaría Casa Rincón · 9 Por qué le conviene | 5.5 |
-| 4 | 10 Mercadotecnia · 11 Cómo se lo vendemos · 12 Resumen y preguntas | 4.5 |
+| Ana Laura | 1 Portada · 2 Hoy vs. con el sistema · 3 Cómo platica el bot | 4.5 |
+| José Armando | 4 Cocina · 5 Cómo funciona · 6 Cuánto cobra WhatsApp | 5.5 |
+| Kevin Jaziel | 7 Más eficiente · 8 Cuánto pagaría Casa Rincón · 9 Por qué le conviene | 5.5 |
+| Mayte Montserrat | 10 Mercadotecnia · 11 Cómo se lo vendemos · 12 Resumen y preguntas | 4.5 |
 
 Cifras en pesos mexicanos, sin IVA. Tarifas de Meta para México vigentes desde el 1 de octubre de 2026 y dólar a $18.50.
 
